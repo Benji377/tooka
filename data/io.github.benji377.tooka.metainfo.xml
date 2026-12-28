@@ -55,6 +55,14 @@ With a minimal CLI interface, Tooka enables automated file handling through filt
     </provides>
 
     <releases>
+        <release version="1.2.1" date="2026-12-28">
+        <url type="details">https://github.com/benji377/tooka/releases/tag/v1.2.1</url>
+        <description>
+            <p>Dependencies updated, including a security fix in serde_json</p>
+            <p>Switched date handling from chrono to jiff. A date format code that does not exist in a rename template is now an error</p>
+            <p>Minimum supported Rust version is now 1.91</p>
+        </description>
+        </release>
         <release version="1.2.0" date="2026-11-07">
         <url type="details">https://github.com/benji377/tooka/releases/tag/v1.2.0</url>
         <description>

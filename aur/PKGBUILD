@@ -6,7 +6,7 @@
 # on the AUR directly.
 
 pkgname=tooka
-pkgver=1.2.0
+pkgver=1.2.1
 pkgrel=1
 pkgdesc="A rule-based automatic file sorter"
 arch=('i686' 'x86_64' 'aarch64' 'riscv64')
