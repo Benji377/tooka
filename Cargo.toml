@@ -24,7 +24,7 @@ walkdir = "2.5.0"
 same-file = "1.0.6"
 rayon = "1.10.0"
 serde = {version = "1.0.219", features = ["derive"]}
-serde-saphyr = "2.1.1"
+serde-saphyr = "3.0.0"
 # Config, Logging and Error handling
 anyhow = "1.0.98"
 log = "0.4.27"
