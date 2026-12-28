@@ -88,6 +88,17 @@ jobs:
       - name: Build the application
         run: cargo build --release ${{ matrix.build_args }}
 
+      # cargo-packager downloads AppRun with mode 0764, which newer appimagetool
+      # builds reject. It skips the download when the file already exists, so
+      # fetch it ourselves with 0755 first.
+      - name: Pre-fetch AppRun (AppImage only)
+        if: matrix.pkg_arch == 'musl'
+        run: |
+          dir="$HOME/.cache/.cargo-packager/AppImage"
+          mkdir -p "$dir"
+          curl -fsSL -o "$dir/AppRun-x86_64" https://github.com/tauri-apps/binary-releases/releases/download/apprun-old/AppRun-x86_64
+          chmod 755 "$dir/AppRun-x86_64"
+
       - name: Package Binary
         shell: bash
         run: |
