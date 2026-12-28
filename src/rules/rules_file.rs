@@ -3,7 +3,9 @@
 //! Handles reading from and writing to disk, rule validation, and rule management
 //! within Tooka's file operation rules system.
 
-use crate::{core::context, core::error::TookaError, rules::contradiction, rules::rule::Rule};
+use crate::{
+    core::context, core::error::TookaError, rules::contradiction, rules::rule::Rule, utils::yaml,
+};
 use serde::{Deserialize, Serialize};
 use std::{
     fs,
@@ -47,7 +49,7 @@ impl RulesFile {
         }
 
         let content = fs::read_to_string(&path)?;
-        let rules: Self = serde_saphyr::from_str(&content)?;
+        let rules: Self = yaml::from_str(&content)?;
 
         log::debug!("Successfully loaded {} rules", rules.rules.len());
         Ok(rules)
@@ -90,7 +92,7 @@ impl RulesFile {
 
     /// Add a single rule from a YAML string, optionally overwriting existing rules
     fn add_single_rule(&mut self, yaml: &str, overwrite: bool) -> Result<(), TookaError> {
-        let rule: Rule = serde_saphyr::from_str(yaml)?;
+        let rule: Rule = yaml::from_str(yaml)?;
         log::debug!("Parsed new rule: {rule:?}");
         rule.validate(true)?;
 
@@ -133,7 +135,7 @@ impl RulesFile {
 
     /// Add multiple rules from a YAML string, optionally overwriting existing rules
     fn add_multiple_rules(&mut self, yaml: &str, overwrite: bool) -> Result<(), TookaError> {
-        let parsed: RulesFile = serde_saphyr::from_str(yaml)?;
+        let parsed: RulesFile = yaml::from_str(yaml)?;
 
         for rule in parsed.rules {
             log::debug!("Parsed rule: {rule:?}");
@@ -214,7 +216,7 @@ impl RulesFile {
         );
 
         if let Some(rule) = self.rules.iter().find(|r| r.id == rule_id) {
-            let content = crate::utils::yaml::to_string(rule)?;
+            let content = yaml::to_string(rule)?;
             if let Some(path) = out_path {
                 // Never overwrite an existing file.
                 let mut file = fs::File::create_new(path).map_err(|e| {
@@ -314,7 +316,7 @@ impl RulesFile {
     /// Helper function to write rules to a file
     fn write_to_file(path: &Path, rules: &Self) -> Result<(), TookaError> {
         // Atomic, so a crash while saving can never leave a truncated rules file.
-        let content = crate::utils::yaml::to_string(rules)?;
+        let content = yaml::to_string(rules)?;
         crate::utils::fsutil::write_atomic(path, content.as_bytes())?;
         Ok(())
     }

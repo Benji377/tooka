@@ -9,7 +9,7 @@ use std::{
     fs::{self, File, FileTimes, OpenOptions},
     io::{self, Write},
     path::{Path, PathBuf},
-    time::{Duration, SystemTime, UNIX_EPOCH},
+    time::{Duration, UNIX_EPOCH},
 };
 
 /// Runs a filesystem operation, retrying briefly when Windows reports that
@@ -221,7 +221,7 @@ impl Fingerprint {
 
 /// Returns the current time as an RFC 3339 string (for journal records).
 pub fn now_rfc3339() -> String {
-    chrono::DateTime::<chrono::Local>::from(SystemTime::now()).to_rfc3339()
+    super::date_parser::to_rfc3339(&jiff::ZonedDateTime::now())
 }
 
 /// Checks that `name` can be used as a single file name on this platform.
@@ -341,7 +341,7 @@ mod tests {
         let from = dir.path().join("a.txt");
         let to = dir.path().join("b.txt");
         fs::write(&from, "hello").unwrap();
-        let old = SystemTime::UNIX_EPOCH + Duration::from_secs(1_000_000_000);
+        let old = UNIX_EPOCH + Duration::from_secs(1_000_000_000);
         File::options()
             .write(true)
             .open(&from)

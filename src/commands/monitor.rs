@@ -13,9 +13,9 @@ use crate::common::monitoring::{DaemonGuard, MonitorConfig, MonitoredFolder, Run
 use crate::core::engine::{self, Progress, SortError};
 use crate::core::{interrupt, sorter};
 use anyhow::{Result, bail};
-use chrono::Local;
 use clap::{Args, Subcommand};
 use colored::Colorize;
+use jiff::{ZonedDateTime, tz::TimeZone};
 use std::path::PathBuf;
 use std::thread;
 use std::time::Duration;
@@ -228,11 +228,11 @@ fn show_status() -> Result<()> {
 
         // Last run information
         if let Some(last_run) = folder.last_run {
-            let local_time = last_run.with_timezone(&Local);
+            let local_time = last_run.to_zoned_datetime(TimeZone::system());
             println!(
                 "  {} {}",
                 "Last Run:".bright_white(),
-                local_time.format("%Y-%m-%d %H:%M:%S")
+                local_time.strftime("%Y-%m-%d %H:%M:%S")
             );
         } else {
             println!(
@@ -379,7 +379,7 @@ fn sleep_unless_interrupted(duration: Duration) {
 }
 
 fn run_folder_sort(folder: &MonitoredFolder) {
-    let timestamp = Local::now().format("%Y-%m-%d %H:%M:%S");
+    let timestamp = ZonedDateTime::now().strftime("%Y-%m-%d %H:%M:%S");
     cli::info(&format!(
         "[{timestamp}] Sorting folder: {}",
         folder.path.display()

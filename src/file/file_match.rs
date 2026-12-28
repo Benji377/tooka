@@ -29,26 +29,18 @@ pub(crate) fn exif_text(value: &exif::Value) -> Option<String> {
     }
 }
 
-use chrono::{NaiveDate, Utc};
 use exif::Reader;
 use glob::{self, Pattern};
+use jiff::{Timestamp, civil::Date, tz::Offset};
 use std::fs;
 use std::io::BufReader;
 use std::path::Path;
-use std::sync::LazyLock;
+use std::time::SystemTime;
 
-const MIN_DATE: (i32, u32, u32) = (1970, 1, 1);
-const MAX_DATE: (i32, u32, u32) = (9999, 12, 31);
-
-/// Cached minimum date for range comparisons
-static MIN_DATE_NAIVE: LazyLock<NaiveDate> = LazyLock::new(|| {
-    NaiveDate::from_ymd_opt(MIN_DATE.0, MIN_DATE.1, MIN_DATE.2).expect("MIN_DATE should be valid")
-});
-
-/// Cached maximum date for range comparisons
-static MAX_DATE_NAIVE: LazyLock<NaiveDate> = LazyLock::new(|| {
-    NaiveDate::from_ymd_opt(MAX_DATE.0, MAX_DATE.1, MAX_DATE.2).expect("MAX_DATE should be valid")
-});
+/// Start of a date range without a `from`
+const MIN_DATE: Date = Date::constant(1970, 1, 1);
+/// End of a date range without a `to`
+const MAX_DATE: Date = Date::constant(9999, 12, 31);
 
 /// Matches a file's name against a regular expression pattern
 pub(crate) fn match_filename_regex(file_path: &Path, pattern: &str) -> Result<bool, TookaError> {
@@ -126,27 +118,30 @@ pub(crate) fn match_mime_type(file_path: &Path, mime_type: &str) -> bool {
 }
 
 /// Helper function to parse date with fallback
-fn parse_date_with_fallback(date_str: &str, fallback: NaiveDate) -> NaiveDate {
+fn parse_date_with_fallback(date_str: &str, fallback: Date) -> Date {
     parse_date(date_str).map_or_else(
         |_| {
             log::warn!("Invalid date format: {date_str}, using fallback");
             fallback
         },
-        |dt| dt.date_naive(),
+        |dt| dt.date(),
     )
 }
 
-/// Helper function to check if a date falls within a range
-fn is_date_in_range(date: NaiveDate, date_range: &DateRange) -> bool {
-    let from = date_range
-        .from
-        .as_ref()
-        .map_or(*MIN_DATE_NAIVE, |from_str| {
-            parse_date_with_fallback(from_str, *MIN_DATE_NAIVE)
-        });
+/// Helper function to check if the UTC date of a file time falls within a range
+fn is_date_in_range(time: SystemTime, date_range: &DateRange) -> bool {
+    let Ok(timestamp) = Timestamp::try_from(time) else {
+        log::warn!("File time is out of range: {time:?}");
+        return false;
+    };
+    let date = Offset::UTC.to_datetime(timestamp).date();
 
-    let to = date_range.to.as_ref().map_or(*MAX_DATE_NAIVE, |to_str| {
-        parse_date_with_fallback(to_str, *MAX_DATE_NAIVE)
+    let from = date_range.from.as_ref().map_or(MIN_DATE, |from_str| {
+        parse_date_with_fallback(from_str, MIN_DATE)
+    });
+
+    let to = date_range.to.as_ref().map_or(MAX_DATE, |to_str| {
+        parse_date_with_fallback(to_str, MAX_DATE)
     });
 
     date >= from && date <= to
@@ -156,22 +151,18 @@ fn is_date_in_range(date: NaiveDate, date_range: &DateRange) -> bool {
 pub(crate) fn match_date_range_created(metadata: &fs::Metadata, date_range: &DateRange) -> bool {
     log::debug!("Matching against created date range: {date_range:?}");
 
-    metadata.created().is_ok_and(|created| {
-        let created_datetime: chrono::DateTime<Utc> = created.into();
-        let created_date = created_datetime.date_naive();
-        is_date_in_range(created_date, date_range)
-    })
+    metadata
+        .created()
+        .is_ok_and(|created| is_date_in_range(created, date_range))
 }
 
 /// Matches a file's metadata against a date range (modified date)
 pub(crate) fn match_date_range_mod(metadata: &fs::Metadata, date_range: &DateRange) -> bool {
     log::debug!("Matching against modified date range: {date_range:?}");
 
-    metadata.modified().is_ok_and(|modified| {
-        let modified_datetime: chrono::DateTime<Utc> = modified.into();
-        let modified_date = modified_datetime.date_naive();
-        is_date_in_range(modified_date, date_range)
-    })
+    metadata
+        .modified()
+        .is_ok_and(|modified| is_date_in_range(modified, date_range))
 }
 
 /// Matches a file's symlink status against a boolean value

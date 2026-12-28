@@ -5,7 +5,7 @@
 use std::{fs, path::Path};
 
 use crate::core::error::RuleValidationError;
-use crate::utils::date_parser::parse_date;
+use crate::utils::{date_parser::parse_date, rename_pattern, yaml};
 use serde::{Deserialize, Serialize};
 
 /// Represents a rule for file operations, specifying when it applies and what actions to take.
@@ -198,7 +198,7 @@ impl Rule {
 
         if is_multi_rule_document(&content) {
             // Multiple rules
-            let parsed: Result<RulesWrapper, _> = serde_saphyr::from_str(&content);
+            let parsed: Result<RulesWrapper, _> = yaml::from_str(&content);
             match parsed {
                 Ok(wrapper) => Ok(wrapper.rules),
                 Err(e) => Err(RuleValidationError::InvalidFormat(format!(
@@ -207,7 +207,7 @@ impl Rule {
             }
         } else {
             // Single rule
-            let rule: Result<Rule, _> = serde_saphyr::from_str(&content);
+            let rule: Result<Rule, _> = yaml::from_str(&content);
             match rule {
                 Ok(r) => Ok(vec![r]),
                 Err(e) => Err(RuleValidationError::InvalidFormat(format!(
@@ -349,6 +349,9 @@ impl Rule {
                             "Rename target must be a file name, not a path (use a move action to change folders)",
                         );
                     }
+                    if let Err(e) = rename_pattern::validate_template(&inner.to) {
+                        return invalid(i, &e);
+                    }
                 }
                 Action::Delete(_) => {
                     if i + 1 < self.then.len() {
@@ -471,7 +474,7 @@ mod tests {
 
     #[test]
     fn delete_uses_the_trash_unless_told_otherwise() {
-        let parse = |yaml: &str| match serde_saphyr::from_str::<Action>(yaml).unwrap() {
+        let parse = |yaml: &str| match yaml::from_str::<Action>(yaml).unwrap() {
             Action::Delete(d) => d.trash,
             other => panic!("unexpected {other:?}"),
         };
@@ -502,12 +505,12 @@ mod tests {
     #[test]
     fn on_conflict_defaults_to_abort_and_is_not_written_when_default() {
         let yaml = "id: r\nname: R\nenabled: true\ndescription: null\npriority: 1\nwhen:\n  extensions: [pdf]\nthen:\n- action: skip\n";
-        let rule: Rule = serde_saphyr::from_str(yaml).unwrap();
+        let rule: Rule = yaml::from_str(yaml).unwrap();
         assert_eq!(rule.on_conflict, OnConflict::Abort);
         let written = crate::utils::yaml::to_string(&rule).unwrap();
         assert!(!written.contains("on_conflict"), "{written}");
 
-        let rule: Rule = serde_saphyr::from_str(&format!("{yaml}on_conflict: rename\n")).unwrap();
+        let rule: Rule = yaml::from_str(&format!("{yaml}on_conflict: rename\n")).unwrap();
         assert_eq!(rule.on_conflict, OnConflict::Rename);
     }
 }

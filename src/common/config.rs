@@ -69,10 +69,8 @@ impl Config {
         let config_path = Self::config_path();
 
         if config_path.exists() {
-            let file = fs::File::open(&config_path)?;
-            let reader = std::io::BufReader::new(file);
-            let config: Config = serde_saphyr::from_reader(reader)?;
-            Ok(config)
+            let content = fs::read_to_string(&config_path)?;
+            Ok(crate::utils::yaml::from_str(&content)?)
         } else {
             let config = Config::new_with_fallbacks();
             config.save()?;

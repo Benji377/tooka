@@ -31,10 +31,10 @@ The benchmark suite serves several key purposes:
 - **Expected Impact**: 100x+ speedup in template processing
 - **Use Case**: File renaming with template patterns
 
-### 2. Date Constant Caching
-- **What**: Date constant creation for range comparisons
-- **Optimization**: Date constants cached with `LazyLock` instead of recreated
-- **Expected Impact**: Eliminates repeated allocations
+### 2. Date Constants
+- **What**: Default start and end dates for range comparisons
+- **Optimization**: Dates built at compile time (`Date::constant`) instead of on every call
+- **Expected Impact**: About 1x in release builds; guards against date creation becoming slow
 - **Use Case**: Filtering files by creation/modification dates
 
 ### 3. Extension Matching

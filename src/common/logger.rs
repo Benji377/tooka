@@ -5,9 +5,9 @@
 //! with daily log rotation and a maximum number of retained log files.
 
 use crate::{core::context, core::error::TookaError};
-use chrono::Local;
 use flexi_logger::writers::LogWriter;
 use flexi_logger::{LogSpecification, Logger, Record, WriteMode};
+use jiff::ZonedDateTime;
 use log::Record as LogRecord;
 use std::path::Path;
 use std::{
@@ -15,6 +15,7 @@ use std::{
     io::{self, Write},
     path::PathBuf,
     sync::{Mutex, OnceLock},
+    time::Duration,
 };
 
 /// Mutex to ensure thread-safe logging
@@ -102,7 +103,7 @@ impl DualWriter {
 
     // Ops log path: figure out today's file, add -1, -2 if needed
     fn get_ops_log_path(&self) -> std::path::PathBuf {
-        let date_str = Local::now().format("%Y-%m-%d").to_string();
+        let date_str = ZonedDateTime::now().strftime("%Y-%m-%d").to_string();
         let base_path = self.ops_dir.join(format!("{date_str}.log"));
 
         // If base_path does not exist, use it directly
@@ -130,8 +131,10 @@ impl DualWriter {
         }
         let metadata = std::fs::metadata(path)?;
         let modified = metadata.modified()?;
-        let age = Local::now().signed_duration_since(chrono::DateTime::<Local>::from(modified));
-        Ok(age.num_minutes() < 60)
+        // `elapsed` fails for times in the future; those count as recent.
+        Ok(modified
+            .elapsed()
+            .map_or(true, |age| age < Duration::from_hours(1)))
     }
 }
 

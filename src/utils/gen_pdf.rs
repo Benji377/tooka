@@ -1,5 +1,5 @@
 use crate::core::sorter::MatchResult;
-use chrono::Local;
+use jiff::ZonedDateTime;
 use pdf_writer::{Chunk, Content, Name, Pdf, Rect, Ref, Str};
 use std::{collections::BTreeMap, path::Path};
 
@@ -288,7 +288,9 @@ impl PDFGenerator {
     fn draw_header(&mut self) {
         self.write_text("Tooka Report", TITLE_FONT_SIZE, TITLE_POS_X, TITLE_POS_Y);
 
-        let timestamp = Local::now().format("%Y-%m-%d %H:%M:%S").to_string();
+        let timestamp = ZonedDateTime::now()
+            .strftime("%Y-%m-%d %H:%M:%S")
+            .to_string();
         self.write_text(&timestamp, TIMESTAMP_FONT_SIZE, TIME_POS_X, TIME_POS_Y);
 
         self.write_text(

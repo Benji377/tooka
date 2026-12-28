@@ -20,7 +20,7 @@ cargo install tooka
 
 ## From source
 
-Requires Rust 1.89 or later.
+Requires Rust 1.91 or later.
 
 ```bash
 git clone https://github.com/Benji377/tooka.git

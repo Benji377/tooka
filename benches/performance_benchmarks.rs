@@ -14,7 +14,7 @@
 //! 2. Add it to the `benchmarks` vector in `main()`
 //! 3. Document the benchmark's purpose and expected performance characteristics
 
-use chrono::NaiveDate;
+use jiff::civil::Date;
 use regex::Regex;
 use std::collections::HashMap;
 use std::fmt;
@@ -137,12 +137,12 @@ impl Benchmark for RegexCachingBenchmark {
     }
 }
 
-/// Benchmark for date constant caching
-struct DateConstantCachingBenchmark;
+/// Benchmark for compile-time date constants
+struct DateConstantBenchmark;
 
-impl Benchmark for DateConstantCachingBenchmark {
+impl Benchmark for DateConstantBenchmark {
     fn name(&self) -> &str {
-        "Date Constant Caching"
+        "Date Constants"
     }
 
     fn description(&self) -> &str {
@@ -155,18 +155,16 @@ impl Benchmark for DateConstantCachingBenchmark {
         // Baseline: create date every time
         let start = Instant::now();
         for _ in 0..iterations {
-            black_box(NaiveDate::from_ymd_opt(1970, 1, 1).expect("MIN_DATE should be valid"));
+            black_box(Date::new(1970, 1, 1).expect("MIN_DATE should be valid"));
         }
         let baseline_duration = start.elapsed();
 
-        // Optimized: cached date
-        static MIN_DATE_CACHED: LazyLock<NaiveDate> = LazyLock::new(|| {
-            NaiveDate::from_ymd_opt(1970, 1, 1).expect("MIN_DATE should be valid")
-        });
+        // Optimized: date built at compile time
+        const MIN_DATE: Date = Date::constant(1970, 1, 1);
 
         let start = Instant::now();
         for _ in 0..iterations {
-            black_box(*MIN_DATE_CACHED);
+            black_box(MIN_DATE);
         }
         let optimized_duration = start.elapsed();
 
@@ -237,7 +235,7 @@ fn main() {
     // Register all benchmarks here
     let benchmarks: Vec<Box<dyn Benchmark>> = vec![
         Box::new(RegexCachingBenchmark),
-        Box::new(DateConstantCachingBenchmark),
+        Box::new(DateConstantBenchmark),
         Box::new(ExtensionMatchingBenchmark),
     ];
 

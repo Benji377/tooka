@@ -124,8 +124,9 @@ Moving to another drive works; see [Sorting](sorting.md#how-a-sort-runs).
 | `{{metadata.EXIF:<Tag>}}` | any other EXIF field, e.g. `{{metadata.EXIF:Model}}` |
 
 Add `|date:FORMAT` to format a date with
-[chrono format codes](https://docs.rs/chrono/latest/chrono/format/strftime/index.html),
-e.g. `{{metadata.modified|date:%Y-%m}}`. Unknown placeholders and missing
+[jiff format codes](https://docs.rs/jiff/latest/jiff/fmt/strtime/index.html#conversion-specifications),
+e.g. `{{metadata.modified|date:%Y-%m}}`. A format code that does not exist is
+an error. Unknown placeholders and missing
 metadata become empty text. If the result is empty or not a valid file name
 on your system, the sort stops before anything happens.
 

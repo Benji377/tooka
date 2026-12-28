@@ -266,11 +266,15 @@ fn plan_file(
                 let meta = metadata.get_or_insert_with(|| {
                     rename_pattern::extract_metadata(&file).unwrap_or_default()
                 });
-                let new_name = rename_pattern::evaluate_template(&a.to, &current, meta);
-                if let Err(e) = fsutil::validate_file_name(&new_name) {
-                    issue(plan, format!("invalid name from rename template: {e}"));
-                    return file_plan;
-                }
+                let new_name = match rename_pattern::evaluate_template(&a.to, &current, meta)
+                    .and_then(|name| fsutil::validate_file_name(&name).map(|()| name))
+                {
+                    Ok(name) => name,
+                    Err(e) => {
+                        issue(plan, format!("invalid name from rename template: {e}"));
+                        return file_plan;
+                    }
+                };
                 (current.with_file_name(new_name), "rename")
             }
             Action::Delete(a) => {

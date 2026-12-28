@@ -9,8 +9,12 @@
 //! when the daemon exits or crashes, so a stale state is impossible. The PID
 //! file is only used to know which process to stop.
 
-use crate::{common::environment, core::error::TookaError, utils::fsutil};
-use chrono::{DateTime, Utc};
+use crate::{
+    common::environment,
+    core::error::TookaError,
+    utils::{fsutil, yaml},
+};
+use jiff::Timestamp;
 use serde::{Deserialize, Serialize};
 use std::{
     fs::{self, File, OpenOptions, TryLockError},
@@ -31,7 +35,7 @@ pub struct MonitoredFolder {
     /// Interval in seconds between checks
     pub interval_seconds: u64,
     /// Last time the folder was sorted
-    pub last_run: Option<DateTime<Utc>>,
+    pub last_run: Option<Timestamp>,
     /// Status of the last run
     pub last_status: RunStatus,
     /// Optional rule IDs to apply (None means all rules)
@@ -87,14 +91,14 @@ impl MonitorConfig {
                 config_path.display()
             );
             let content = fs::read_to_string(&legacy)?;
-            let config: MonitorConfig = serde_saphyr::from_str(&content)?;
+            let config: MonitorConfig = yaml::from_str(&content)?;
             config.save()?;
             return Ok(config);
         }
 
         if config_path.exists() {
             let content = fs::read_to_string(&config_path)?;
-            Ok(serde_saphyr::from_str(&content)?)
+            Ok(yaml::from_str(&content)?)
         } else {
             let config = Self::default();
             config.save()?;
@@ -104,7 +108,7 @@ impl MonitorConfig {
 
     /// Saves the monitoring configuration (atomically).
     pub fn save(&self) -> Result<(), TookaError> {
-        let content = crate::utils::yaml::to_string(self)?;
+        let content = yaml::to_string(self)?;
         fsutil::write_atomic(&Self::config_path(), content.as_bytes())?;
         Ok(())
     }
@@ -232,7 +236,7 @@ impl MonitorConfig {
                     path.display()
                 ))
             })?;
-        folder.last_run = Some(Utc::now());
+        folder.last_run = Some(Timestamp::now());
         folder.last_status = status;
         self.save()
     }
@@ -242,8 +246,8 @@ impl MonitorConfig {
     pub fn time_until_next_run(folder: &MonitoredFolder) -> Option<i64> {
         folder.last_run.map(|last| {
             let interval = i64::try_from(folder.interval_seconds).unwrap_or(i64::MAX);
-            let next_run = last + chrono::Duration::seconds(interval);
-            (next_run - Utc::now()).num_seconds().max(0)
+            let elapsed = Timestamp::now().duration_since(last).as_secs();
+            interval.saturating_sub(elapsed).max(0)
         })
     }
 

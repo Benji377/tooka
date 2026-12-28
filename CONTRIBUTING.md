@@ -22,7 +22,7 @@ This project adheres to a [Code of Conduct](CODE_OF_CONDUCT.md). By participatin
 
 ### Prerequisites
 
-- Rust 1.89 or later (the `rust-version` in `Cargo.toml`, checked in CI)
+- Rust 1.91 or later (the `rust-version` in `Cargo.toml`, checked in CI)
 - Cargo (comes with Rust)
 - Git
 

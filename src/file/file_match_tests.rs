@@ -85,11 +85,11 @@ fn test_match_date_range_mod() {
     let file = NamedTempFile::new().unwrap();
     let meta = file.as_file().metadata().unwrap();
 
-    let today = chrono::Utc::now().naive_utc().date();
+    let today = jiff::Timestamp::now().strftime("%Y-%m-%d").to_string();
 
     let range = DateRange {
-        from: Some(today.format("%Y-%m-%d").to_string()),
-        to: Some(today.format("%Y-%m-%d").to_string()),
+        from: Some(today.clone()),
+        to: Some(today),
     };
 
     assert!(file_match::match_date_range_mod(&meta, &range));
@@ -100,11 +100,11 @@ fn test_match_date_range_created() {
     let file = NamedTempFile::new().unwrap();
     let meta = file.as_file().metadata().unwrap();
 
-    let today = chrono::Utc::now().naive_utc().date();
+    let today = jiff::Timestamp::now().strftime("%Y-%m-%d").to_string();
 
     let range = DateRange {
-        from: Some(today.format("%Y-%m-%d").to_string()),
-        to: Some(today.format("%Y-%m-%d").to_string()),
+        from: Some(today.clone()),
+        to: Some(today),
     };
 
     // Not every filesystem records a creation time; without one the
